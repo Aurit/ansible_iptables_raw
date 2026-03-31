@@ -441,15 +441,22 @@ class Iptables:
 
     # Checks if iptables is installed and if we have a correct version.
     def _check_compatibility(self):
-        from distutils.version import StrictVersion
+        # Пытаемся импортировать StrictVersion из разных источников
+        try:
+            from distutils.version import StrictVersion
+        except ImportError:
+            try:
+                from packaging.version import Version as StrictVersion
+            except ImportError:
+                # Если ничего не работает, пропускаем проверку версии
+                return
+
         cmd = [self.bins['iptables'], '--version']
         rc, stdout, stderr = Iptables.module.run_command(cmd, check_rc=False)
         if rc == 0:
             result = re.search(r'^ip6tables\s+v(\d+\.\d+)\.\d+$', stdout)
             if result:
                 version = result.group(1)
-                # CentOS 5 ip6tables (v1.3.x) doesn't support comments,
-                # which means it cannot be used with this module.
                 if StrictVersion(version) < StrictVersion('1.4'):
                     Iptables.module.fail_json(msg="This module isn't compatible with ip6tables versions older than 1.4.x")
         else:
